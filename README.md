@@ -24,7 +24,7 @@ A retrieval-augmented generation (RAG) pipeline with a structured evaluation fra
 
 ```bash
 pip install -r requirements.txt
-# Add API keys to .env (Gemini + Mistral)
+# Add API keys to .env (Gemini)
 
 python implementation/ingest.py      # Build vector store
 python implementation/answer.py      # Test RAG pipeline
