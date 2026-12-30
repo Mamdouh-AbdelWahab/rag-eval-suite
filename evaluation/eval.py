@@ -92,6 +92,21 @@ def evaluate_retrieval(test: TestQuestion, docs: list) -> dict:
         "retrieved_docs": docs
     }
 
+def parse_judge_reply(reply: str) -> dict:
+    # Keep only the {...} part; the judge may add text or ``` around it
+    start, end = reply.find("{"), reply.rfind("}")
+
+    try:
+        return json.loads(reply[start:end + 1])
+    except json.JSONDecodeError:
+        # A broken judge reply is not a bad answer, so don't score it 0
+        return {
+            "accuracy": None,
+            "completeness": None,
+            "relevance": None,
+            "feedback": f"JUDGE ERROR, raw reply: {reply!r}"
+        }
+
 def evaluate_answer(test: TestQuestion) -> dict:
     """
     LLM-as-judge: Use Gemini to score answer quality.
@@ -129,16 +144,7 @@ Respond with ONLY this JSON format, no other text:
     )
     
     # Parse JSON response
-    try:
-        result = json.loads(response.choices[0].message.content.strip())
-    except json.JSONDecodeError:
-        # Fallback if LLM doesn't return clean JSON
-        result = {
-            "accuracy": 0,
-            "completeness": 0,
-            "relevance": 0,
-            "feedback": "JSON parse error"
-        }
+    result = parse_judge_reply(response.choices[0].message.content)
     
     return {
         **result,
