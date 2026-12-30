@@ -9,7 +9,7 @@ from openai import OpenAI
 # Add parent directory to path so we can import implementation
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from implementation.answer import answer_question, fetch_context
+from implementation.answer import answer_question
 from evaluation.test import TestQuestion, load_tests
 
 load_dotenv(override=True)
@@ -66,15 +66,11 @@ def calculate_ndcg(keyword: str, retrieved_docs: list, k: int = 10) -> float:
     
     return dcg / idcg if idcg > 0 else 0.0
 
-def evaluate_retrieval(test: TestQuestion) -> dict:
+def evaluate_retrieval(test: TestQuestion, docs: list) -> dict:
     """
     Evaluate retrieval for one test question.
     Returns dict with MRR, nDCG, keyword coverage.
-    """
-
-    # Retrieve chunks
-    docs = fetch_context(test.question)
-    
+    """    
     # Calculate MRR for each keyword
     mrr_scores = [calculate_mrr(keyword, docs) for keyword in test.keywords]
     avg_mrr = sum(mrr_scores) / len(mrr_scores) if mrr_scores else 0.0
@@ -170,12 +166,15 @@ def run_cli_evaluation(test_number: int):
     print(f"Keywords: {', '.join(test.keywords)}")
     print(f"Reference: {test.reference_answer[:70]}...")
     
+    answer = evaluate_answer(test)
+
+    retrieval = evaluate_retrieval(test, answer["retrieved_docs"])
+
     # Retreival Evaluation
     print(f"\n{'_'*7}")
-    print("Retreival Metrics")
+    print("Retrieval Metrics")
     print(f"\n{'_'*7}")
-    
-    retrieval = evaluate_retrieval(test)
+
     print(f"MRR:              {retrieval['mrr']:.4f}")
     print(f"nDCG:             {retrieval['ndcg']:.4f}")
     print(f"Keywords Found:   {retrieval['keywords_found']}/{retrieval['total_keywords']}")
@@ -186,7 +185,6 @@ def run_cli_evaluation(test_number: int):
     print("Answer Metrics (LLM-as-Judge)")
     print(f"\n{'_'*7}")
     
-    answer = evaluate_answer(test)
     print(f"Accuracy:      {answer['accuracy']}/5")
     print(f"Completeness:  {answer['completeness']}/5")
     print(f"Relevance:     {answer['relevance']}/5")
